@@ -1,0 +1,145 @@
+# ============================================================
+# FLOW Agent OS — Stack 1: Core Services
+# TransformBy10X · ONE-Shot Atomic Build Mode
+# ============================================================
+#
+# Deploys: Portainer, Traefik, Redis, PostgreSQL
+# Deploy via: Portainer Stacks UI or `docker stack deploy`
+#
+# Prerequisites:
+#   docker swarm init
+#   docker network create --driver overlay flow-net
+#   docker volume create portainer_data
+#   docker volume create postgres_data
+#   docker volume create redis_data
+#   docker volume create traefik_certs
+#
+# Environment: Set these before deploying
+#   DOMAIN          your root domain, e.g. transformby10x.ai
+#   ACME_EMAIL      email for Let's Encrypt
+#   POSTGRES_DB     database name (default: flowos)
+#   POSTGRES_USER   database user (default: flowos)
+#   POSTGRES_PASS   strong password
+#   REDIS_PASS      strong password
+# ============================================================
+
+version: "3.9"
+
+networks:
+  flow-net:
+    external: true
+
+volumes:
+  portainer_data:
+    external: true
+  postgres_data:
+    external: true
+  redis_data:
+    external: true
+  traefik_certs:
+    external: true
+
+services:
+
+  # ── Portainer CE ─────────────────────────────────────────
+  portainer:
+    image: portainer/portainer-ce:latest
+    command: -H unix:///var/run/docker.sock
+    restart: unless-stopped
+    networks:
+      - flow-net
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+    ports:
+      - "9443:9443"
+      - "9000:9000"
+    deploy:
+      placement:
+        constraints:
+          - node.role == manager
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.portainer.rule=Host(`portainer.${DOMAIN:-localhost}`)"
+        - "traefik.http.routers.portainer.entrypoints=websecure"
+        - "traefik.http.routers.portainer.tls.certresolver=letsencrypt"
+        - "traefik.http.services.portainer.loadbalancer.server.port=9000"
+
+  # ── Traefik Reverse Proxy ─────────────────────────────────
+  traefik:
+    image: traefik:v3.0
+    restart: unless-stopped
+    networks:
+      - flow-net
+    ports:
+      - "80:80"
+      - "443:443"
+      - "8080:8080"   # Dashboard (disable in production)
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - traefik_certs:/certs
+    command:
+      - "--api.dashboard=true"
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.swarmMode=true"
+      - "--providers.docker.exposedByDefault=false"
+      - "--providers.docker.network=flow-net"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
+      - "--entrypoints.websecure.address=:443"
+      - "--certificatesresolvers.letsencrypt.acme.tlschallenge=true"
+      - "--certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:-admin@example.com}"
+      - "--certificatesresolvers.letsencrypt.acme.storage=/certs/acme.json"
+      - "--log.level=INFO"
+    deploy:
+      placement:
+        constraints:
+          - node.role == manager
+
+  # ── PostgreSQL ────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    networks:
+      - flow-net
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-flowos}
+      POSTGRES_USER: ${POSTGRES_USER:-flowos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASS:-changeme}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-flowos}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      placement:
+        constraints:
+          - node.role == manager
+
+  # ── Redis ─────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks:
+      - flow-net
+    volumes:
+      - redis_data:/data
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASS:-changeme}
+      --appendonly yes
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASS:-changeme}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      placement:
+        constraints:
+          - node.role == manager

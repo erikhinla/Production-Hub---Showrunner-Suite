@@ -1,0 +1,226 @@
+# ============================================================
+# FLOW Agent OS — Stack 2: Agent Layer
+# TransformBy10X · ONE-Shot Atomic Build Mode
+# ============================================================
+#
+# Deploys: OpenClaw orchestrator, 4 Grok agents, ElevenLabs
+#          proxy, webhook handler, agent dashboard
+#
+# Prerequisites:
+#   Stack 1 (core) must be running
+#   docker network create --driver overlay flow-net (if not done)
+#
+# Required secrets (set in Portainer Secrets or .env):
+#   OPENCLAW_API_KEY      OpenClaw master orchestrator key
+#   GROK_API_KEY          xAI Grok API key
+#   ELEVENLABS_API_KEY    ElevenLabs API key
+#   POSTGRES_PASS         Must match Stack 1
+#   REDIS_PASS            Must match Stack 1
+#   WEBHOOK_SECRET        Shared secret for webhook validation
+#   DOMAIN                Root domain (must match Stack 1)
+#
+# Agent roles:
+#   grok-analysis         Ingests canon documents, extracts structure
+#   grok-content          Generates script atoms, dialogue, copy
+#   grok-recs             Quality review, spec compliance, claims audit
+#   grok-support          Handles user queries, Notion sync, status
+# ============================================================
+
+version: "3.9"
+
+networks:
+  flow-net:
+    external: true
+
+services:
+
+  # ── OpenClaw Orchestrator ─────────────────────────────────
+  openclaw:
+    image: ghcr.io/transformby10x/openclaw:latest
+    restart: unless-stopped
+    networks:
+      - flow-net
+    environment:
+      OPENCLAW_API_KEY: ${OPENCLAW_API_KEY}
+      REDIS_URL: redis://:${REDIS_PASS:-changeme}@redis:6379/0
+      POSTGRES_URL: postgresql://${POSTGRES_USER:-flowos}:${POSTGRES_PASS:-changeme}@postgres:5432/${POSTGRES_DB:-flowos}
+      GROK_ANALYSIS_URL: http://grok-analysis:8001
+      GROK_CONTENT_URL: http://grok-content:8002
+      GROK_RECS_URL: http://grok-recs:8003
+      GROK_SUPPORT_URL: http://grok-support:8004
+      ELEVENLABS_PROXY_URL: http://elevenlabs-proxy:8010
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET}
+      LOG_LEVEL: INFO
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.openclaw.rule=Host(`api.${DOMAIN:-localhost}`)"
+        - "traefik.http.routers.openclaw.entrypoints=websecure"
+        - "traefik.http.routers.openclaw.tls.certresolver=letsencrypt"
+        - "traefik.http.services.openclaw.loadbalancer.server.port=8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── Grok Agent: Analysis ──────────────────────────────────
+  grok-analysis:
+    image: ghcr.io/transformby10x/grok-agent:latest
+    restart: unless-stopped
+    networks:
+      - flow-net
+    environment:
+      AGENT_ROLE: analysis
+      AGENT_PORT: "8001"
+      GROK_API_KEY: ${GROK_API_KEY}
+      REDIS_URL: redis://:${REDIS_PASS:-changeme}@redis:6379/1
+      POSTGRES_URL: postgresql://${POSTGRES_USER:-flowos}:${POSTGRES_PASS:-changeme}@postgres:5432/${POSTGRES_DB:-flowos}
+      SYSTEM_PROMPT: |
+        You are the Analysis Agent in the FLOW Agent OS pipeline.
+        Your role: ingest production bible documents, extract structured data,
+        identify character profiles, episode arcs, and canon facts.
+        Output only structured JSON. Never invent canon. Never reference Saturians.
+        Vocabulary lock: use only allowed terms from spec_lock_and_workflow.md.
+    deploy:
+      replicas: 1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── Grok Agent: Content ───────────────────────────────────
+  grok-content:
+    image: ghcr.io/transformby10x/grok-agent:latest
+    restart: unless-stopped
+    networks:
+      - flow-net
+    environment:
+      AGENT_ROLE: content
+      AGENT_PORT: "8002"
+      GROK_API_KEY: ${GROK_API_KEY}
+      REDIS_URL: redis://:${REDIS_PASS:-changeme}@redis:6379/2
+      POSTGRES_URL: postgresql://${POSTGRES_USER:-flowos}:${POSTGRES_PASS:-changeme}@postgres:5432/${POSTGRES_DB:-flowos}
+      SYSTEM_PROMPT: |
+        You are the Content Agent in the FLOW Agent OS pipeline.
+        Your role: generate script atoms, dialogue lines, copy, and promotional text.
+        All output must be canon-compliant. Characters: Amaya Navarro, Eli Navarro,
+        Lena Wu, The Narrator, The Architect (AI), RedRide System.
+        The Architect voice: logical, controlled, 75-85% pacing, barely non-human, NOT ominous.
+        The Narrator voice: flat, documentary-neutral, AI-system feel.
+    deploy:
+      replicas: 1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── Grok Agent: Recommendations / QA ─────────────────────
+  grok-recs:
+    image: ghcr.io/transformby10x/grok-agent:latest
+    restart: unless-stopped
+    networks:
+      - flow-net
+    environment:
+      AGENT_ROLE: recommendations
+      AGENT_PORT: "8003"
+      GROK_API_KEY: ${GROK_API_KEY}
+      REDIS_URL: redis://:${REDIS_PASS:-changeme}@redis:6379/3
+      POSTGRES_URL: postgresql://${POSTGRES_USER:-flowos}:${POSTGRES_PASS:-changeme}@postgres:5432/${POSTGRES_DB:-flowos}
+      SYSTEM_PROMPT: |
+        You are the QA and Recommendations Agent in the FLOW Agent OS pipeline.
+        Your role: review all generated content against the spec lock, flag forbidden
+        vocabulary, verify claims accuracy, and recommend improvements.
+        Key flags: "scored" is NOT accurate (use "sound design implemented").
+        "1 prompt" needs reframing. Never approve content referencing Saturians.
+    deploy:
+      replicas: 1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── Grok Agent: Support ───────────────────────────────────
+  grok-support:
+    image: ghcr.io/transformby10x/grok-agent:latest
+    restart: unless-stopped
+    networks:
+      - flow-net
+    environment:
+      AGENT_ROLE: support
+      AGENT_PORT: "8004"
+      GROK_API_KEY: ${GROK_API_KEY}
+      REDIS_URL: redis://:${REDIS_PASS:-changeme}@redis:6379/4
+      POSTGRES_URL: postgresql://${POSTGRES_USER:-flowos}:${POSTGRES_PASS:-changeme}@postgres:5432/${POSTGRES_DB:-flowos}
+      SYSTEM_PROMPT: |
+        You are the Support Agent in the FLOW Agent OS pipeline.
+        Your role: handle user queries, sync task status to Notion,
+        generate status reports, and manage the FLOW OS Task Queue.
+        Notion schema: Task ID, Phase, Status, Agent, Output URL, Timestamp.
+    deploy:
+      replicas: 1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8004/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── ElevenLabs Proxy ──────────────────────────────────────
+  elevenlabs-proxy:
+    image: ghcr.io/transformby10x/elevenlabs-proxy:latest
+    restart: unless-stopped
+    networks:
+      - flow-net
+    environment:
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY}
+      PROXY_PORT: "8010"
+      # Voice ID registry
+      VOICE_NARRATOR: TmNe0cCqkZBMwPWOd3RD
+      VOICE_ARCHITECT: kqVT88a5QfII1HNAEPTJ
+      # Architect defaults: stability 0.75, speed 0.80
+      ARCHITECT_STABILITY: "0.75"
+      ARCHITECT_SIMILARITY: "0.80"
+      ARCHITECT_SPEED: "0.80"
+      # Narrator defaults: stability 0.82, flat delivery
+      NARRATOR_STABILITY: "0.82"
+      NARRATOR_SIMILARITY: "0.75"
+      REDIS_URL: redis://:${REDIS_PASS:-changeme}@redis:6379/5
+    deploy:
+      replicas: 1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8010/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── Webhook Handler ───────────────────────────────────────
+  webhook-handler:
+    image: ghcr.io/transformby10x/webhook-handler:latest
+    restart: unless-stopped
+    networks:
+      - flow-net
+    environment:
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET}
+      OPENCLAW_URL: http://openclaw:8000
+      REDIS_URL: redis://:${REDIS_PASS:-changeme}@redis:6379/6
+      PORT: "8020"
+    deploy:
+      replicas: 1
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.webhook.rule=Host(`hooks.${DOMAIN:-localhost}`)"
+        - "traefik.http.routers.webhook.entrypoints=websecure"
+        - "traefik.http.routers.webhook.tls.certresolver=letsencrypt"
+        - "traefik.http.services.webhook.loadbalancer.server.port=8020"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8020/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

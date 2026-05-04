@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proof of System — FLOW Agent OS × The Passenger Doesn't Speak</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --teal: #00e6c8;
+      --red: #dc2828;
+      --bg: #080c0f;
+      --surface: #0d1318;
+      --surface2: #111820;
+      --border: rgba(0,230,200,0.12);
+      --text: #e8eaec;
+      --muted: #7a8a94;
+      --font: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--teal); text-decoration: none; }
+
+    /* ── Typography ── */
+    .label {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--teal);
+      font-weight: 500;
+    }
+    .label-red { color: var(--red); }
+    h1 { font-size: clamp(2.4rem, 5vw, 4.2rem); font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
+    h2 { font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; }
+    h3 { font-size: 1.1rem; font-weight: 600; }
+    p { color: var(--muted); }
+
+    /* ── Layout ── */
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 96px 0; }
+    .rule { width: 48px; height: 2px; background: var(--teal); margin: 16px 0 32px; }
+    .rule-red { background: var(--red); }
+
+    /* ── HERO ── */
+    #hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      background: #000;
+    }
+    #hero-bg {
+      position: absolute; inset: 0;
+      background-image: url('https://files.manuscdn.com/user_upload_by_module/session_file/310519663127987916/zTgZRLrVtjgMiAeO.png');
+      background-size: cover;
+      background-position: center;
+      opacity: 0.45;
+      filter: saturate(0.6);
+    }
+    #hero-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg, rgba(8,12,15,0.95) 40%, rgba(8,12,15,0.3) 100%);
+    }
+    #hero .container { position: relative; z-index: 2; }
+    #hero .system-tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 2px;
+      margin-bottom: 32px;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--teal);
+    }
+    #hero .system-tag::before {
+      content: '';
+      width: 6px; height: 6px;
+      background: var(--teal);
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    #hero h1 { color: #fff; max-width: 680px; margin-bottom: 24px; }
+    #hero h1 span { color: var(--teal); }
+    #hero .hero-sub {
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 520px;
+      margin-bottom: 48px;
+      line-height: 1.7;
+    }
+    .stat-row {
+      display: flex; flex-wrap: wrap; gap: 40px;
+      border-top: 1px solid var(--border);
+      padding-top: 40px;
+      margin-top: 8px;
+    }
+    .stat-item .stat-val {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1;
+    }
+    .stat-item .stat-lbl {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* ── FEATURE CARDS ── */
+    #features { background: var(--surface); }
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      margin-top: 56px;
+    }
+    .feature-card {
+      background: var(--surface);
+      padding: 32px 28px;
+      position: relative;
+      transition: background 0.2s;
+    }
+    .feature-card:hover { background: var(--surface2); }
+    .feature-card .fc-id {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      color: var(--teal);
+      opacity: 0.5;
+      margin-bottom: 16px;
+      font-family: monospace;
+    }
+    .feature-card h3 { color: #fff; margin-bottom: 8px; }
+    .feature-card p { font-size: 0.88rem; line-height: 1.6; }
+    .feature-card .status {
+      display: inline-block;
+      margin-top: 20px;
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--teal);
+      border: 1px solid rgba(0,230,200,0.3);
+      padding: 3px 10px;
+      border-radius: 2px;
+    }
+
+    /* ── WHAT WAS BUILT ── */
+    #built { background: var(--bg); }
+    .built-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 32px;
+      margin-bottom: 64px;
+    }
+    .receipt-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      background: var(--border);
+      border: 1px solid var(--border);
+    }
+    .receipt-row {
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 28px;
+      gap: 24px;
+      transition: background 0.15s;
+    }
+    .receipt-row:hover { background: var(--surface2); }
+    .receipt-row .r-label {
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-family: monospace;
+    }
+    .receipt-row .r-value {
+      font-size: 0.9rem;
+      color: #fff;
+      font-weight: 600;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .receipt-row .r-check {
+      width: 18px; height: 18px;
+      border: 1px solid var(--teal);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      color: var(--teal);
+      font-size: 11px;
+    }
+    .receipt-total {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--teal);
+      padding: 24px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 2px;
+    }
+    .receipt-total .rt-label { font-size: 0.85rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+    .receipt-total .rt-value { font-size: 1.6rem; font-weight: 800; color: var(--teal); }
+
+    /* ── POSTER GALLERY ── */
+    #posters { background: var(--surface); }
+    .poster-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+      gap: 2px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      margin-top: 56px;
+    }
+    .poster-card {
+      position: relative;
+      overflow: hidden;
+      aspect-ratio: 16/9;
+      cursor: pointer;
+    }
+    .poster-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.4s ease, filter 0.4s ease;
+      filter: saturate(0.85);
+    }
+    .poster-card:hover img {
+      transform: scale(1.03);
+      filter: saturate(1.1);
+    }
+    .poster-card .pc-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(8,12,15,0.85) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .poster-card .pc-label {
+      position: absolute;
+      bottom: 20px; left: 20px;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--teal);
+    }
+
+    /* ── AUDIO SECTION ── */
+    #audio-section { background: var(--bg); }
+    .audio-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 2px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      margin-top: 56px;
+    }
+    .audio-card {
+      background: var(--surface);
+      padding: 28px;
+      position: relative;
+    }
+    .audio-card .ac-char {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 10px;
+      font-family: monospace;
+    }
+    .audio-card h3 { color: #fff; margin-bottom: 6px; }
+    .audio-card .ac-desc { font-size: 0.85rem; margin-bottom: 20px; }
+    .audio-card audio {
+      width: 100%;
+      filter: invert(1) hue-rotate(150deg) brightness(0.85);
+      border-radius: 0;
+    }
+    .audio-card .ac-spec {
+      margin-top: 16px;
+      display: flex; gap: 16px; flex-wrap: wrap;
+    }
+    .audio-card .ac-spec span {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-family: monospace;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 48px 0;
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 24px;
+    }
+    .footer-brand { font-size: 0.85rem; color: var(--muted); }
+    .footer-brand strong { color: var(--teal); }
+    .footer-tag {
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+      section { padding: 64px 0; }
+      .receipt-grid { grid-template-columns: 1fr; }
+      .poster-grid { grid-template-columns: 1fr; }
+      .stat-row { gap: 24px; }
+      .built-header { flex-direction: column; }
+      .footer-inner { flex-direction: column; align-items: flex-start; }
+    }
+    @media (max-width: 480px) {
+      .poster-grid { grid-template-columns: 1fr; }
+      .audio-cards { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     HERO — Proof of System
+══════════════════════════════════════════ -->
+<section id="hero">
+  <div id="hero-bg"></div>
+  <div id="hero-overlay"></div>
+  <div class="container">
+    <div class="system-tag">System Active · FLOW Agent OS · v1.0</div>
+    <h1>Proof of<br><span>System.</span></h1>
+    <p class="hero-sub">
+      A 4-episode psychological audio thriller — characters, voices, scripts, sound design, production bible, episode artwork, and distribution specs — built end-to-end from a single orchestrated prompt.
+    </p>
+    <div class="stat-row">
+      <div class="stat-item"><div class="stat-val">1</div><div class="stat-lbl">Prompt</div></div>
+      <div class="stat-item"><div class="stat-val">4</div><div class="stat-lbl">Episodes</div></div>
+      <div class="stat-item"><div class="stat-val">60 min</div><div class="stat-lbl">Runtime</div></div>
+      <div class="stat-item"><div class="stat-val">15+</div><div class="stat-lbl">Characters</div></div>
+      <div class="stat-item"><div class="stat-val">47+</div><div class="stat-lbl">Deliverables</div></div>
+      <div class="stat-item"><div class="stat-val">10</div><div class="stat-lbl">Pipeline Phases</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SECTION 1 — Feature Line-Item Cards
+══════════════════════════════════════════ -->
+<section id="features">
+  <div class="container">
+    <div class="label">ONE-Shot Atomic Build Mode · FLOW Agent OS</div>
+    <div class="rule"></div>
+    <h2>What the system<br>produced. Automatically.</h2>
+    <div class="feature-grid">
+
+      <div class="feature-card">
+        <div class="fc-id">VOX-001</div>
+        <h3>Voice Pipeline</h3>
+        <p>15+ characters cast and configured in ElevenLabs. Stability, similarity, and style parameters set per character. No direction notes required.</p>
+        <span class="status">● Delivered</span>
+      </div>
+
+      <div class="feature-card">
+        <div class="fc-id">SCR-002</div>
+        <h3>Full Script Suite</h3>
+        <p>4 complete episode scripts — scene-by-scene, dialogue-ready, with production cues, sound design markers, and character voice notes embedded.</p>
+        <span class="status">● Delivered</span>
+      </div>
+
+      <div class="feature-card">
+        <div class="fc-id">AUD-003</div>
+        <h3>Audio Assets</h3>
+        <p>Sound design specs, SFX layer notes, music guidelines, and silence implementation rules — formatted for direct handoff to audio production.</p>
+        <span class="status">● Delivered</span>
+      </div>
+
+      <div class="feature-card">
+        <div class="fc-id">VIS-004</div>
+        <h3>Visual Templates</h3>
+        <p>8 scene categories with Fincher-aesthetic visual guidelines. Character art, episode key art, and thematic imagery — all generated in-session.</p>
+        <span class="status">● Delivered</span>
+      </div>
+
+      <div class="feature-card">
+        <div class="fc-id">BIB-005</div>
+        <h3>Production Bible</h3>
+        <p>Complete show bible including world rules, character canon, tone guidelines, voice language rules, sound motifs, and season timing map.</p>
+        <span class="status">● Delivered</span>
+      </div>
+
+      <div class="feature-card">
+        <div class="fc-id">WRK-006</div>
+        <h3>Production Workflow</h3>
+        <p>Complete 10-phase production sequence with checklists, QC gates, and handoff specs — ready to run as a repeatable system.</p>
+        <span class="status">● Delivered</span>
+      </div>
+
+      <div class="feature-card">
+        <div class="fc-id">EPS-007</div>
+        <h3>Episode Breakdown</h3>
+        <p>Scene-by-scene specifications for all 12 scenes across 4 episodes. Runtime targets, pacing notes, and emotional arc markers included.</p>
+        <span class="status">● Delivered</span>
+      </div>
+
+      <div class="feature-card">
+        <div class="fc-id">DST-008</div>
+        <h3>Distribution Specs</h3>
+        <p>Platform export requirements, audio format specs, metadata templates, and release sequencing for podcast and audio platform distribution.</p>
+        <span class="status">● Delivered</span>
+      </div>
+
+      <div class="feature-card">
+        <div class="fc-id">MKT-009</div>
+        <h3>Marketing Pipeline</h3>
+        <p>Teaser audio assets, promotional poster suite, website embed components, and campaign copy — generated from the same build session.</p>
+        <span class="status">● Delivered</span>
+      </div>
+
+      <div class="feature-card">
+        <div class="fc-id">HUB-010</div>
+        <h3>Production Hub</h3>
+        <p>Full interactive production dashboard — Show Bible, Script Viewer, Episode Tracker, Asset Generator, and Team Management — deployed as a live system.</p>
+        <span class="status">● Delivered</span>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SECTION 2 — What Was Built (System Receipt)
+══════════════════════════════════════════ -->
+<section id="built">
+  <div class="container">
+    <div class="built-header">
+      <div>
+        <div class="label label-red">Build Receipt · Session Log</div>
+        <div class="rule rule-red"></div>
+        <h2>The complete output<br>of one prompt.</h2>
+      </div>
+      <div style="max-width:360px;">
+        <p style="font-size:0.95rem; line-height:1.8;">
+          This is not a demo. Every line item below is a finished deliverable — produced, formatted, and ready for use. No studio. No crew. No iteration tax.
+        </p>
+      </div>
+    </div>
+
+    <div class="receipt-grid">
+      <div class="receipt-row">
+        <span class="r-label">Production Bible</span>
+        <span class="r-value">1 document · 4 episodes · canon-locked</span>
+        <div class="r-check">✓</div>
+      </div>
+      <div class="receipt-row">
+        <span class="r-label">Episode Scripts</span>
+        <span class="r-value">4 scripts · 12 scenes · 60 min runtime</span>
+        <div class="r-check">✓</div>
+      </div>
+      <div class="receipt-row">
+        <span class="r-label">Character Roster</span>
+        <span class="r-value">15+ characters · voice-mapped · ElevenLabs</span>
+        <div class="r-check">✓</div>
+      </div>
+      <div class="receipt-row">
+        <span class="r-label">Voice Casting Guide</span>
+        <span class="r-value">Full spec · stability · similarity · style</span>
+        <div class="r-check">✓</div>
+      </div>
+      <div class="receipt-row">
+        <span class="r-label">Teaser Audio Clips</span>
+        <span class="r-value">3 segments · Narrator · Amaya · Architect</span>
+        <div class="r-check">✓</div>
+      </div>
+      <div class="receipt-row">
+        <span class="r-label">Sound Design Spec</span>
+        <span class="r-value">SFX notes · music guidelines · silence rules</span>
+        <div class="r-check">✓</div>
+      </div>
+      <div class="receipt-row">
+        <span class="r-label">Visual Templates</span>
+        <span class="r-value">8 scene categories · Fincher aesthetic</span>
+        <div class="r-check">✓</div>
+      </div>
+      <div class="receipt-row">
+        <span class="r-label">Episode Key Art</span>
+        <span class="r-value">4 episode images + 4 character images + 3 themes</span>
+        <div class="r-check">✓</div>
+      </div>
+      <div class="receipt-row">
+        <span class="r-label">Production Workflow</span>
+        <span class="r-value">10 phases · checklists · QC gates</span>
+        <div class="r-check">✓</div>
+      </div>
+      <div class="receipt-row">
+        <span class="r-label">Distribution Specs</span>
+        <span class="r-value">Platform formats · metadata · release sequence</span>
+        <div class="r-check">✓</div>
+      </div>
+      <div class="receipt-row">
+        <span class="r-label">Production Hub (Live)</span>
+        <span class="r-value">Interactive dashboard · deployed</span>
+        <div class="r-check">✓</div>
+      </div>
+      <div class="receipt-row">
+        <span class="r-label">Promo Asset Suite</span>
+        <span class="r-value">6 posters · 3 audio cards · HTML embed</span>
+        <div class="r-check">✓</div>
+      </div>
+    </div>
+
+    <div class="receipt-total">
+      <div>
+        <div class="rt-label">Total Deliverables</div>
+        <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">ONE-Shot Atomic Build Mode · FLOW Agent OS · TransformBy10X</div>
+      </div>
+      <div class="rt-value">47+</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SECTION 3 — Poster Gallery
+══════════════════════════════════════════ -->
+<section id="posters">
+  <div class="container">
+    <div class="label">System Proof Posters</div>
+    <div class="rule"></div>
+    <h2>The show is the evidence.<br>The system is the product.</h2>
+    <div class="poster-grid">
+      <div class="poster-card">
+        <img src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663127987916/LZIvvwubogYQrqSq.png" alt="EP01 — Written. Cast. Scored. One build cycle." loading="lazy" />
+        <div class="pc-overlay"></div>
+        <div class="pc-label">EP01 · Normal Routes</div>
+      </div>
+      <div class="poster-card">
+        <img src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663127987916/wRTcfvuayoOiKUMZ.png" alt="4 Episodes. 15+ Characters. 12 Scenes. 1 Prompt." loading="lazy" />
+        <div class="pc-overlay"></div>
+        <div class="pc-label">Output Summary</div>
+      </div>
+      <div class="poster-card">
+        <img src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663127987916/lvByBjpGwZcpsCOa.png" alt="Voice assigned. Stability set. Delivered." loading="lazy" />
+        <div class="pc-overlay"></div>
+        <div class="pc-label">Voice Pipeline</div>
+      </div>
+      <div class="poster-card">
+        <img src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663127987916/zTgZRLrVtjgMiAeO.png" alt="This is what an orchestrated system looks like at output." loading="lazy" />
+        <div class="pc-overlay"></div>
+        <div class="pc-label">Proof of System</div>
+      </div>
+      <div class="poster-card">
+        <img src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663127987916/XAjDpwBxeTrQKmwk.png" alt="No studio. No crew. No iteration tax." loading="lazy" />
+        <div class="pc-overlay"></div>
+        <div class="pc-label">Narration Pipeline</div>
+      </div>
+      <div class="poster-card">
+        <img src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663127987916/VHhKOuRNUpGOtXiy.png" alt="A production lab. Not a pivot into filmmaking." loading="lazy" />
+        <div class="pc-overlay"></div>
+        <div class="pc-label">The Passenger Doesn't Speak</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SECTION 4 — Audio Teaser Cards
+══════════════════════════════════════════ -->
+<section id="audio-section">
+  <div class="container">
+    <div class="label">Voice Pipeline · ElevenLabs · FLOW Agent OS</div>
+    <div class="rule"></div>
+    <h2>AI-cast. AI-directed.<br>Broadcast-ready.</h2>
+    <div class="audio-cards">
+
+      <div class="audio-card">
+        <div class="ac-char">Segment 01 · Narrator</div>
+        <h3>Cold Open</h3>
+        <p class="ac-desc">Calm. Reflective. Neutral pacing. The system establishing trust before the passenger understands the route.</p>
+        <audio controls>
+          <source src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663127987916/ReOsfqjrPXeDxJoB.mp3" type="audio/mpeg" />
+        </audio>
+        <div class="ac-spec">
+          <span>Voice: Smith</span>
+          <span>Stability: 0.82</span>
+          <span>Style: 0.00</span>
+        </div>
+      </div>
+
+      <div class="audio-card">
+        <div class="ac-char">Segment 02 · Amaya Navarro</div>
+        <h3>The Facility</h3>
+        <p class="ac-desc">Confused but calm. Distressed without shouting. The passenger realizing the environment has changed.</p>
+        <audio controls>
+          <source src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663127987916/NVuXVqGuAohBQcoo.mp3" type="audio/mpeg" />
+        </audio>
+        <div class="ac-spec">
+          <span>Voice: Angela</span>
+          <span>Stability: 0.55</span>
+          <span>Style: 0.15</span>
+        </div>
+      </div>
+
+      <div class="audio-card">
+        <div class="ac-char">Segment 03 · The Architect</div>
+        <h3>Teaser Close</h3>
+        <p class="ac-desc">Controlled. Deliberate. Barely non-human. Logical — not ominous. The system explaining itself to no one in particular.</p>
+        <audio controls>
+          <source src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663127987916/SuMgrglFJuEXkhWn.mp3" type="audio/mpeg" />
+        </audio>
+        <div class="ac-spec">
+          <span>Voice: Architect</span>
+          <span>Stability: 0.90</span>
+          <span>Style: 0.00</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     FOOTER
+══════════════════════════════════════════ -->
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <strong>TransformBy10X</strong> · FLOW Agent OS<br>
+        <span style="font-size:0.8rem;">The Passenger Doesn't Speak — Season One · Production Package v1.0</span>
+      </div>
+      <div class="footer-tag">ONE-Shot Atomic Build Mode · System Online</div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
